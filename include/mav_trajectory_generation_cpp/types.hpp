@@ -60,8 +60,8 @@ enum class Solver {
 /**
  * @brief Tunables for the polynomial trajectory optimiser.
  *
- * All fields have sensible defaults that reproduce the behaviour of
- * `dynamic_trajectory_generator` (the same upstream core, tuned for MAVs).
+ * All fields have sensible defaults tuned for MAV polynomial trajectory
+ * generation.
  * Units: SI (metres, seconds, rad, m/s, m/s^2).
  */
 struct OptimizationConfig {
@@ -144,6 +144,12 @@ struct Waypoint {
   Eigen::Vector3d position{Eigen::Vector3d::Zero()};
   std::optional<Eigen::Vector3d> velocity;
   std::optional<Eigen::Vector3d> acceleration;
+  /// Per-segment kinematic limits for the segment ARRIVING at this waypoint
+  /// (segment i->i+1 is timed by waypoint[i+1]). `std::nullopt`
+  /// inherits the generator's global limit (`generate()`'s `max_speed` /
+  /// `OptimizationConfig::a_max`).
+  std::optional<double> max_speed;
+  std::optional<double> max_acceleration;
 
   Waypoint() = default;
   /* implicit */ Waypoint(const Eigen::Vector3d& pos)  // NOLINT(runtime/explicit)

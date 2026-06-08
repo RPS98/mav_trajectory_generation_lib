@@ -42,12 +42,14 @@
 #include "mav_trajectory_generation/trajectory.h"
 #include "mav_trajectory_generation/vertex.h"
 
+#include "segment_timing.hpp"
+
 namespace mav_trajectory_generation_cpp {
 
 namespace {
 
-// Polynomial order used throughout. Matches dynamic_trajectory_generator, which
-// has been validated against the ETH-ASL reference implementation.
+// Polynomial order used throughout (degree 10), matching the ETH-ASL
+// mav_trajectory_generation reference implementation.
 constexpr int kPolynomialN = 10;
 
 // 3D trajectories only — matches the public TrajectorySample API.
@@ -143,8 +145,17 @@ bool TrajectoryGenerator::generate(const std::vector<Waypoint>& waypoints, doubl
     vertices.push_back(v);
   }
 
+  // Segment-time allocation
+  const std::size_t n_segments = waypoints.size() > 0 ? waypoints.size() - 1 : 0;
+  std::vector<double> v_seg(n_segments, max_speed);
+  std::vector<double> a_seg(n_segments, impl_->cfg.a_max);
+  for (std::size_t i = 0; i < n_segments; ++i) {
+    const Waypoint& target = waypoints[i + 1];
+    v_seg[i] = target.max_speed.value_or(max_speed);
+    a_seg[i] = target.max_acceleration.value_or(impl_->cfg.a_max);
+  }
   const std::vector<double> segment_times =
-      mav_trajectory_generation::estimateSegmentTimes(vertices, max_speed, impl_->cfg.a_max);
+      estimateSegmentTimesFromLimits(vertices, v_seg, a_seg);
 
   switch (impl_->cfg.solver) {
     case Solver::Linear: {
