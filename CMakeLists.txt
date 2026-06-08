@@ -60,9 +60,9 @@ set(MTG_CORE_SRC
   ${MTG_CORE_ROOT}/src/rpoly/rpoly_ak1.cpp
 )
 
-# Named distinctly from the target `mav_trajectory_generation` that
-# dynamic_trajectory_generator creates, so both can coexist in the same build
-# tree without CMake target collisions.
+# Named distinctly from a plain `mav_trajectory_generation` target so this
+# library can coexist with other packages that vendor the same upstream
+# sources in one build tree, without CMake target collisions.
 add_library(mav_trajectory_generation_core STATIC ${MTG_CORE_SRC})
 target_include_directories(mav_trajectory_generation_core SYSTEM PUBLIC
   $<BUILD_INTERFACE:${MTG_CORE_ROOT}/include>)
@@ -77,7 +77,7 @@ set_target_properties(mav_trajectory_generation_core PROPERTIES
 # ---------------------------------------------------------------------------
 # Public facade (Pimpl).
 # ---------------------------------------------------------------------------
-add_library(${PROJECT_NAME} src/trajectory_generator.cpp)
+add_library(${PROJECT_NAME} src/trajectory_generator.cpp src/segment_timing.cpp)
 target_include_directories(${PROJECT_NAME}
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
